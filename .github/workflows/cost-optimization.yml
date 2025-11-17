@@ -1,0 +1,57 @@
+name: Cost Optimization Analysis
+
+on:
+  schedule:
+    # Run weekly on Fridays at 2:00 PM UTC
+    - cron: '0 14 * * 5'
+  workflow_dispatch:
+
+jobs:
+  cost-analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Run cost optimization analysis
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+        run: |
+          obs-agent cost > cost_analysis_output.txt
+
+      - name: Create issue with cost recommendations
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const analysisOutput = fs.readFileSync('cost_analysis_output.txt', 'utf8');
+
+            github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `💰 Weekly Cost Optimization Report - ${new Date().toISOString().split('T')[0]}`,
+              body: `## AWS Cost Optimization Analysis\n\n\`\`\`\n${analysisOutput}\n\`\`\`\n\nPlease review and implement the recommendations to optimize cloud costs.`,
+              labels: ['observability', 'cost-optimization', 'automated']
+            })
+
+      - name: Upload analysis output
+        uses: actions/upload-artifact@v4
+        with:
+          name: cost-optimization-report-${{ github.run_number }}
+          path: cost_analysis_output.txt
+          retention-days: 90

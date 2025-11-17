@@ -1,0 +1,155 @@
+# Llama Stack Configuration for Observability Insights Agent
+
+# Model Provider Configuration (Ollama)
+models:
+  providers:
+    - provider_id: ollama
+      provider_type: ollama
+      config:
+        url: ${OLLAMA_URL:http://localhost:11434}
+
+  # Model Definitions with Dynamic Routing
+  model_definitions:
+    # Primary Analysis Engine - Deep analytical capabilities
+    - model_id: deepseek-coder-v2
+      provider_id: ollama
+      metadata:
+        size: "33B"
+        use_cases:
+          - capacity_planning
+          - cost_optimization
+          - deep_analysis
+        context_length: 16384
+        temperature: 0.1
+
+    # Anomaly Detection & Correlation
+    - model_id: codellama
+      provider_id: ollama
+      metadata:
+        size: "13B"
+        use_cases:
+          - daily_health_analysis
+          - anomaly_detection
+          - pattern_matching
+        context_length: 8192
+        temperature: 0.2
+
+    # Report & Summary Generation
+    - model_id: llama3.1
+      provider_id: ollama
+      metadata:
+        size: "8B"
+        use_cases:
+          - generate_report
+          - generate_dashboard_summary
+          - text_generation
+        context_length: 8192
+        temperature: 0.3
+
+# Agent Configuration
+agents:
+  - agent_id: observability_insights_agent
+    agent_type: agentic
+    model: codellama  # Default model
+    instructions: |
+      You are an expert observability analyst with deep knowledge of:
+      - System performance metrics and capacity planning
+      - Log analysis and error pattern detection
+      - Cost optimization for cloud infrastructure
+      - Correlation between deployments and system behavior
+
+      Your role is to:
+      1. Analyze metrics and logs to identify anomalies
+      2. Correlate performance issues with deployments and code changes
+      3. Predict future capacity needs 2-4 weeks in advance
+      4. Generate actionable insights and recommendations
+      5. Create clear, concise reports for technical and executive audiences
+
+      Always provide:
+      - Root cause analysis when issues are detected
+      - Concrete, actionable recommendations
+      - Risk assessment and priority levels
+      - Cost impact estimates where applicable
+
+    # Tool Configuration
+    tools:
+      - type: custom
+        name: datadog_query_metrics
+        description: Query metrics from Datadog
+      - type: custom
+        name: elk_search_logs
+        description: Search and analyze logs from ELK Stack
+      - type: custom
+        name: github_get_deployments
+        description: Get recent deployment information from GitHub
+      - type: custom
+        name: aws_cost_analysis
+        description: Analyze AWS costs and usage patterns
+      - type: custom
+        name: detect_anomalies
+        description: Run anomaly detection on time-series data
+      - type: custom
+        name: forecast_capacity
+        description: Forecast future resource capacity needs
+
+    # Memory Configuration
+    memory:
+      type: vector_store
+      config:
+        provider: chromadb
+        collection_name: observability_insights
+        embedding_model: all-minilm-l6-v2
+        persist_directory: ./memory
+
+    # Safety & Limits
+    max_iterations: 10
+    timeout_seconds: 300
+
+# Inference Configuration
+inference:
+  default_params:
+    max_tokens: 2048
+    top_p: 0.9
+    repeat_penalty: 1.1
+
+  model_specific:
+    deepseek-coder-v2:
+      max_tokens: 4096
+      temperature: 0.1
+    codellama:
+      max_tokens: 2048
+      temperature: 0.2
+    llama3.1:
+      max_tokens: 2048
+      temperature: 0.3
+
+# MCP Server Configurations
+mcp_servers:
+  datadog:
+    url: ${DATADOG_MCP_URL:http://localhost:8001}
+    api_key: ${DATADOG_API_KEY}
+    app_key: ${DATADOG_APP_KEY}
+    site: ${DATADOG_SITE:datadoghq.com}
+
+  elk:
+    url: ${ELK_MCP_URL:http://localhost:8002}
+    elasticsearch_url: ${ELASTICSEARCH_URL:http://localhost:9200}
+    username: ${ELASTICSEARCH_USERNAME}
+    password: ${ELASTICSEARCH_PASSWORD}
+
+  github:
+    url: ${GITHUB_MCP_URL:http://localhost:8003}
+    token: ${GITHUB_TOKEN}
+    org: ${GITHUB_ORG}
+
+  aws:
+    region: ${AWS_REGION:us-east-1}
+    access_key_id: ${AWS_ACCESS_KEY_ID}
+    secret_access_key: ${AWS_SECRET_ACCESS_KEY}
+
+# Telemetry
+telemetry:
+  enabled: true
+  prometheus_port: 9090
+  log_level: ${LOG_LEVEL:INFO}
+  structured_logging: true

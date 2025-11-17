@@ -1,0 +1,97 @@
+# Anomaly Detection Configuration
+
+# Static Thresholds (Immediate Alerts)
+static_thresholds:
+  cpu_utilization:
+    warning: 75.0
+    critical: 90.0
+    evaluation_window_minutes: 5
+
+  memory_usage:
+    warning: 80.0
+    critical: 95.0
+    evaluation_window_minutes: 5
+
+  disk_usage:
+    warning: 80.0
+    critical: 90.0
+    evaluation_window_minutes: 0  # Current snapshot
+
+  error_rate:
+    warning: 5.0  # percentage
+    critical: 10.0
+    evaluation_window_minutes: 10
+
+  p99_latency_increase:
+    warning: 50.0  # percentage increase vs baseline
+    critical: 100.0
+    evaluation_window_minutes: 15
+
+  request_success_rate:
+    warning: 95.0  # below this is warning
+    critical: 90.0  # below this is critical
+    evaluation_window_minutes: 10
+
+# Dynamic Thresholds (Machine Learning-Based)
+dynamic_anomaly_detection:
+  method: seasonal_decomposition
+  seasonality_period: 168  # 1 week in hours
+  confidence_interval: 0.95
+  min_history_days: 14
+  alert_on_consecutive_anomalies: 3
+
+  metrics:
+    - cpu_utilization
+    - memory_usage
+    - request_rate
+    - latency_p95
+    - error_rate
+
+  # Baseline Configuration
+  baseline:
+    window_days: 7
+    exclusions:
+      - weekends  # Optional: exclude weekends from baseline
+      - known_incidents  # Exclude time periods with known issues
+    update_frequency: daily
+
+# Time-Series Data Bucketing
+time_series_bucketing:
+  - time_range: 24h
+    bucket_size: 1m
+    storage_format: raw
+    retention_days: 7
+
+  - time_range: 7d
+    bucket_size: 5m
+    storage_format: aggregated  # avg, min, max
+    retention_days: 30
+
+  - time_range: 30d
+    bucket_size: 1h
+    storage_format: aggregated
+    retention_days: 90
+
+  - time_range: 90d+
+    bucket_size: 1d
+    storage_format: aggregated
+    retention_days: 365
+
+# Correlation Settings
+deployment_correlation:
+  window_minutes: 30  # Look for metric changes within 30 min of deployment
+  metrics_to_monitor:
+    - error_rate
+    - latency_p95
+    - latency_p99
+    - cpu_utilization
+    - memory_usage
+
+  correlation_threshold: 0.7  # Minimum correlation coefficient
+
+# Alert Grouping & Deduplication
+alerting:
+  group_window_minutes: 10
+  deduplicate_similar: true
+  similarity_threshold: 0.8
+  max_alerts_per_hour: 20
